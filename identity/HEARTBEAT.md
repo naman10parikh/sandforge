@@ -12,7 +12,7 @@
 | Live boot | By hand, after any change to an e2b template | `sandforge boot <id>` (needs `E2B_API_KEY`; one short sandbox) | Correct the template to what the VM shows, or file a trust gate |
 | Trust invariant audit | Monthly | Manual review of each `template.json` against invariants in MEMORY.md | File trust-gate if widening found |
 | Cost baseline drift | Monthly | Review `estimatedHourlyCost` in templates against real E2B invoices | Update estimate; flag if >20% drift |
-| Archive stale templates | Quarterly | Templates in `templates/archive/` older than 90 days with no reverse link | Open an issue proposing the purge |
+| Review archived templates | Quarterly | Each template in `templates/archive/` names its replacement and date in its README | Open an issue to add the missing note; never delete an archived template |
 
 ## Anomaly protocol
 

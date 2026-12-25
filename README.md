@@ -127,7 +127,7 @@ template folder and a person's review.
 - Keep status `active`; a deprecated template moves to `templates/archive/`.
 
 A stray key in `compute`, `trustEnvelope` or a tool entry also fails, so a typo cannot pose as a setting. The
-golden cases in `eval/golden.json` keep 11 known-bad templates failing for the stated reason. In Claude Code, the
+golden cases in `eval/golden.json` keep 10 known-bad templates failing for the stated reason. In Claude Code, the
 hook `hooks/template-guard.mjs` checks a `template.json` after every edit and blocks a `git commit` while any
 template fails.
 
@@ -148,7 +148,7 @@ one. Darwin's eval runs and Helios's scripts are the kind of short, untrusted wo
 
 **Memory and logs.** `identity/MEMORY.md` holds the decisions and the trust invariants, `identity/LEARNINGS.md`
 turns each correction into a rule, and `sandforge recall "<query>"` searches both, the skills, the sub-agents and
-the template READMEs. Every CLI command and MCP call appends a line to `observability/run-log.jsonl`.
+the template READMEs. `validate`, `pick`, `plan`, `boot` and every MCP tool call append a line to `observability/run-log.jsonl`.
 
 The infra choices it implements come from the Energy repository's `INFRA-STACK.md`. The nightly loop watches the
 other upstream, the E2B SDK, and opens an issue when the options the boot uses change.
@@ -165,7 +165,7 @@ Every project in this fleet is graded on the same 11 harness components and on s
 | Memory | ✅ | identity/MEMORY.md:1 |
 | Skills | ✅ | skills/template-validate/SKILL.md:2, skills/template-scaffold/SKILL.md:2, skills/sandbox-boot/SKILL.md:2 |
 | Tools/CLIs | ✅ | package.json:11 bin sandforge → bin/sandforge.mjs |
-| Hooks | ✅ | .claude/settings.json:3 PreToolUse Bash and :15 PostToolUse edits → hooks/template-guard.mjs |
+| Hooks | ✅ | .claude/settings.json:3 PreToolUse Bash and :35 PostToolUse edits → hooks/template-guard.mjs |
 | Sub-agents | ✅ | .claude/agents/trust-auditor.md:2 |
 | MCPs | ✅ | mcp/server.mjs:76 five tools |
 | Dispatch | ✅ | dispatch/pick-runtime.mjs:82 whole-word, most-matches routing, shared by bin/sandforge.mjs pick and the sandforge_dispatch tool |

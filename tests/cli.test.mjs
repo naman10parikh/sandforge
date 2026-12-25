@@ -21,7 +21,7 @@ test("--help and --version answer", () => {
 
 test("list, validate, pick and plan work and are logged", () => {
   const list = JSON.parse(cli("list", "--json").stdout);
-  assert.deepEqual(list.map((t) => t.id), ["devcontainer-default", "e2b-default"]);
+  for (const id of ["devcontainer-default", "e2b-default"]) assert.ok(list.some((t) => t.id === id), id);
   assert.equal(cli("validate").status, 0);
   assert.equal(JSON.parse(cli("pick", "run an untrusted eval script", "--json").stdout).runtime, "e2b");
   const plan = JSON.parse(cli("plan", "e2b-default", "--json").stdout);
@@ -93,6 +93,15 @@ test("the template guard blocks a commit and flags an edit when a template is ba
   assert.match(commit.stderr, /commit is blocked/);
   const edit = run("hooks/template-guard.mjs", [], JSON.stringify({ tool_name: "Edit", tool_input: { file_path: join(dir, "template.json") } }), hookEnv);
   assert.equal(edit.status, 2);
+  // A deprecated template is skipped once it is in templates/archive/, and still flagged before the move
+  const editDeprecated = (folder) => {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "template.json"), JSON.stringify({ ...t, id: "old", status: "deprecated" }));
+    return run("hooks/template-guard.mjs", [], JSON.stringify({ tool_name: "Edit", tool_input: { file_path: join(folder, "template.json") } }), hookEnv);
+  };
+  const archived = editDeprecated(join(project, "templates", "archive", "old"));
+  assert.equal(archived.status, 0, archived.stderr);
+  assert.equal(editDeprecated(join(project, "templates", "old")).status, 2);
   // Not ours: another tool's template.json, an unrelated command, this repository's own green templates
   writeFileSync(join(project, "template.json"), "{\"name\": \"a cookiecutter file\"}");
   assert.equal(run("hooks/template-guard.mjs", [], JSON.stringify({ tool_name: "Write", tool_input: { file_path: join(project, "template.json") } }), hookEnv).status, 0);

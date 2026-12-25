@@ -36,7 +36,9 @@ Use this skill when asked to:
    ```
    Then edit:
    - `id` → match directory name
+   - `version` → `1.0.0` (the copy carries the source template's version)
    - `runtime` → correct runtime
+   - `baseImage`, `widening` and `references` → this template's own values (the copy holds the E2B ones)
    - `description` → 20-300 chars describing this template's purpose
    - `compute.*` → appropriate resource limits for this use-case
    - `trustEnvelope.*` → start from strictest defaults (see invariants below)
@@ -62,7 +64,8 @@ Use this skill when asked to:
 5. **Add a README.md**
    ```bash
    cp templates/e2b-default/README.md templates/{id}/README.md
-   # Then edit to describe the new template
+   # Then edit to describe the new template. Delete the copied boot results and changelog rows:
+   # they belong to e2b-default
    ```
 
 6. **For devcontainer runtime only**: add `devcontainer.json`
@@ -73,9 +76,9 @@ Use this skill when asked to:
 
 7. **Run the eval**
    ```bash
-   node eval/run.mjs
+   npm test && npm run eval
    ```
-   Fix any failures before proceeding.
+   Both must exit 0. Fix any failures before proceeding.
 
    For an `e2b` template, also check the plan and prove it once in a live VM (see the `sandbox-boot` skill):
    ```bash
@@ -98,8 +101,3 @@ templates/{id}/
   [devcontainer.json]  ← only if runtime=devcontainer
   [trust-gate-v1.md]   ← only if trust envelope is widened
 ```
-
-## Model tier
-
-Reasoning (choose trust settings): sonnet or higher.
-File writes: any.

@@ -25,7 +25,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
    `capDrop: ["ALL"]`, `capAdd: []`.
 3. Declare only what is true. For an `e2b` template, run `node bin/sandforge.mjs plan <id>` and ask for one
    live boot; copy tool versions and vCPU counts from the boot, not from memory.
-4. Run `node eval/run.mjs` until it exits 0, then `npm test`.
+4. Run `npm test && npm run eval` until both exit 0.
 5. Bump the template's `version` and add a changelog row to its README for every change.
 
 ## Boundaries

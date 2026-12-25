@@ -47,7 +47,7 @@ Do not use it in CI on every push: each boot is one short sandbox on the caller'
 
 5. **Act on a mismatch.**
    - A tool or compute value differs → change the template to what the VM shows, bump its `version`,
-     add a changelog row in its README, and run `node eval/run.mjs`.
+     add a changelog row in its README, and run `npm test && npm run eval`.
    - Egress open when declared closed, or an undeclared secret → stop. That is a trust failure: open a
      `trust-gate-v{N}.md` in the template folder and ask the trust-auditor sub-agent for a review.
    - Record anything learned in `identity/LEARNINGS.md`.

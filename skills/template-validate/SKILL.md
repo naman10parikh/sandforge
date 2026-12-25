@@ -26,7 +26,7 @@ Use this skill when asked to:
    result to the run log; add `--json` for the checks as data.
 
 2. **Interpret output**
-   - `✓ All N template(s) passed validation.` → green, safe to commit.
+   - `✓ All N template(s) passed validation.` → the templates are green. Before a commit, also run `npm test && npm run eval`.
    - `✗ M failure(s) across N template(s).` → red, fix before proceeding.
      Common fixes:
      - Missing required field → add to `template.json`
@@ -37,7 +37,7 @@ Use this skill when asked to:
        DAC_READ_SEARCH or ALL; no template may add them
      - `status != active` → move to `templates/archive/` or set status correctly
 
-3. **Run the golden cases** when you changed the validator itself
+3. **Run the golden cases** before any commit
    ```bash
    npm run eval     # the validator over templates/, then eval/golden.mjs: known-bad templates must fail for the stated reason
    ```
@@ -54,10 +54,6 @@ Use this skill when asked to:
 
 ```
 node eval/run.mjs
-→ exit 0   ✓ green — safe to commit
+→ exit 0   ✓ templates green (the commit gate is npm test && npm run eval)
 → exit 1   ✗ red  — list failures, fix, re-run
 ```
-
-## Model tier
-
-Execution: any (this is a CLI invocation, not a reasoning task).

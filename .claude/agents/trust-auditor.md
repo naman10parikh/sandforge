@@ -16,7 +16,7 @@ tools: Read, Grep, Glob, Bash
 
 Spawn this sub-agent when:
 - A proposed change widens the trust envelope (adds egress domains, adds capAdd entries,
-  enables allowHostMounts, adds secretSlots to a template that had none)
+  enables allowHostMounts, adds a secret slot)
 - A caller requests a template with `allowNetworkEgress: true`
 - A `trust-gate-v{N}.md` file needs independent review before merging
 

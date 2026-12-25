@@ -16,7 +16,7 @@
 
 ## Trust envelope invariants (NON-NEGOTIABLE)
 
-1. **No network egress by default.** Templates start with `allowNetworkEgress: false`. Products that need outbound must explicitly set the scope (`npmRegistry`, `specificDomains`).
+1. **No network egress by default.** Templates start with `allowNetworkEgress: false`. Products that need outbound must list the hosts in `allowedEgressDomains`, say why in `notes`, and go through a trust gate (rule 5).
 2. **No host mounts by default.** No volume mounts of host paths except explicitly declared read-only data directories.
 3. **Resource caps always set.** Every template must declare `cpu`, `memoryMb`, `timeoutSeconds`, `estimatedHourlyCost`.
 4. **No injected process env by default.** API keys / credentials are passed in via a defined `secretSlots` list, never as ambient env vars in the template definition.
@@ -40,7 +40,6 @@ bin/sandforge.mjs, mcp/server.mjs — the CLI and the MCP server
 memory/          — session logs
 CLAUDE.md        — operating handbook (this repo's CLAUDE.md)
 AGENTS.md        — agent navigation schema
-TODOS.md         — open + done items
 README.md        — public-facing intro
 llms.txt         — LLM discovery index
 ```
@@ -52,4 +51,4 @@ llms.txt         — LLM discovery index
 - Corrections become rules in `identity/LEARNINGS.md`; `sandforge recall "<query>"` searches all of this.
 - New templates go in `templates/{name}/`. They need: a spec JSON, a README, and a passing eval.
 - Trust changes go through `trust-gate-v{N}.md` — don't widen the envelope without review.
-- The energy INFRA-STACK.md (`energy/.claude/harnesses/INFRA-STACK.md`) is the upstream spec; Sandforge implements it.
+- The Energy repository's `INFRA-STACK.md` is the upstream spec; Sandforge implements it.

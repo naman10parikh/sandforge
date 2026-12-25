@@ -12,7 +12,7 @@ const clone = (t) => structuredClone(t);
 
 test("every shipped template passes the validator", () => {
   const r = validateAll();
-  assert.deepEqual(listTemplateNames(), ["devcontainer-default", "e2b-default"]);
+  for (const id of ["devcontainer-default", "e2b-default"]) assert.ok(listTemplateNames().includes(id), id);
   assert.equal(r.failures, 0, JSON.stringify(r.results.map((x) => x.checks.filter((c) => !c.ok))));
 });
 

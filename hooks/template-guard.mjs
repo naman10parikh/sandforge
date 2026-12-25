@@ -4,13 +4,14 @@
  *
  * PostToolUse (Write|Edit|MultiEdit): when the edited file is a sandforge template.json (it carries a
  *   trustEnvelope), validate it (schema, trust invariants, files). On failure, exit 2 so Claude sees why.
+ *   The project's templates/archive/ is skipped, as the validator and the commit check skip it.
  * PreToolUse (Bash): when the command is a `git commit`, validate every sandforge template under the
  *   project's templates/ folder. On failure, exit 2, which blocks the commit.
  *
  * The event arrives as JSON on stdin. Anything else exits 0 at once.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "fs";
-import { dirname, join, resolve } from "path";
+import { dirname, join, resolve, sep } from "path";
 import { loadSchema, validateTemplateDir } from "../eval/run.mjs";
 
 const isSandforgeTemplate = (file) => {
@@ -42,6 +43,7 @@ function main(raw) {
   if (["Write", "Edit", "MultiEdit"].includes(tool)) {
     const file = input.file_path ? resolve(project, input.file_path) : "";
     if (!file.endsWith("template.json") || !isSandforgeTemplate(file)) return 0;
+    if (file.startsWith(resolve(project, "templates", "archive") + sep)) return 0; // deprecated on purpose
     return report([validateTemplateDir(dirname(file))], `${file} is not a valid sandbox template`);
   }
 
