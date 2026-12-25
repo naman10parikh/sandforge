@@ -74,7 +74,7 @@ async function run() {
     const dir = positional[0] ? resolve(positional[0]) : TEMPLATES_DIR;
     if (json) {
       const r = validateAll(dir);
-      appendRun("validate", r.failures === 0 ? "pass" : "fail", `${r.templates} template(s), ${r.failures} failure(s)`);
+      appendRun("validate", r.failures === 0 && r.templates > 0 ? "pass" : "fail", `${r.templates} template(s), ${r.failures} failure(s)`);
       out(r);
       process.exitCode = r.failures === 0 && r.templates > 0 ? 0 : 1;
       return;
