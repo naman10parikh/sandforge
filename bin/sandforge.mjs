@@ -54,6 +54,7 @@ function load(ref) {
 async function run() {
   if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") return console.log(HELP);
   if (cmd === "--version" || cmd === "-v") return console.log(VERSION);
+  if (rest.includes("--help") || rest.includes("-h")) return console.log(HELP);
 
   if (cmd === "list") {
     const rows = listTemplateNames().map((id) => {
@@ -96,6 +97,9 @@ async function run() {
   }
 
   if (cmd === "plan" || cmd === "boot") {
+    // A boot costs money, so a flag it does not know (--dry-run) stops it instead of being ignored
+    const unknown = rest.find((a) => a.startsWith("-") && a !== "--json");
+    if (cmd === "boot" && unknown) usage(`Unknown option for boot: ${unknown}`);
     const t = load(positional[0]);
     if (t.failed.length > 0) {
       console.error(`'${positional[0]}' fails validation, so it will not ${cmd}:`);

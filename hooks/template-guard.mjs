@@ -5,14 +5,14 @@
  * PostToolUse (Write|Edit|MultiEdit): when the edited file is a sandforge template.json (it carries a
  *   trustEnvelope), validate it (schema, trust invariants, files). On failure, exit 2 so Claude sees why.
  *   The project's templates/archive/ is skipped, as the validator and the commit check skip it.
- * PreToolUse (Bash): when the command is a `git commit`, validate every sandforge template under the
- *   project's templates/ folder. On failure, exit 2, which blocks the commit.
+ * PreToolUse (Bash): when the command is a `git commit` and the project's templates/ folder holds a sandforge
+ *   template, validate every folder in it, as the validator does. On failure, exit 2, which blocks the commit.
  *
  * The event arrives as JSON on stdin. Anything else exits 0 at once.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { dirname, join, resolve, sep } from "path";
-import { loadSchema, validateTemplateDir } from "../eval/run.mjs";
+import { listTemplateNames, loadSchema, validateTemplateDir } from "../eval/run.mjs";
 
 // git, then any global options (-C <path>, -c <name=value>, --no-pager ...), then commit
 const GIT_COMMIT = /\bgit\b(?:\s+(?:-[Cc]\s+(?:(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\])+)|-[^\sCc]\S*))*\s+commit\b/;
@@ -54,9 +54,10 @@ function main(raw) {
     const dir = join(project, "templates");
     if (!existsSync(dir)) return 0;
     const schema = loadSchema();
-    const results = readdirSync(dir)
-      .filter((n) => n !== "archive" && statSync(join(dir, n)).isDirectory() && isSandforgeTemplate(join(dir, n, "template.json")))
-      .map((n) => validateTemplateDir(join(dir, n), schema));
+    const names = listTemplateNames(dir);
+    if (!names.some((n) => isSandforgeTemplate(join(dir, n, "template.json")))) return 0; // another tool's templates/
+    // Every folder, not only those with a trustEnvelope: a template that lost its envelope must block too
+    const results = names.map((n) => validateTemplateDir(join(dir, n), schema));
     return report(results, "a template fails validation, so this commit is blocked");
   }
   return 0;

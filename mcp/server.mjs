@@ -150,7 +150,12 @@ rl.on("line", (line) => {
     process.stdout.write(respond(req.id, { tools: TOOLS }) + "\n");
   } else if (req.method === "tools/call") {
     const name = req.params?.name;
-    const result = callTool(name, req.params?.arguments ?? {});
+    let result;
+    try {
+      result = callTool(name, req.params?.arguments ?? {});
+    } catch (e) {
+      result = text({ error: `${name} failed: ${e.message}` }, true); // one failed call must not end the server
+    }
     appendRun(`mcp:${name}`, result && !result.isError ? "pass" : "fail", name ?? "");
     process.stdout.write((result ? respond(req.id, result) : fail(req.id, -32601, `Unknown tool: ${name}`)) + "\n");
   } else if (req.method === "ping") {

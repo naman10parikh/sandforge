@@ -30,6 +30,7 @@ Run `npm test && npm run eval` before and after any code change; both must exit 
 
 ## What not to do
 
+- Do not delete a folder you did not make. Put scratch files in a new folder from `mktemp -d`, because other sessions share `$TMPDIR`.
 - Never widen a trust envelope (more egress, a new capability, a host mount, a new secret slot) without a
   `trust-gate-v{N}.md` in the template folder and a person's review. No code checks for that file, so a green
   eval is not approval. Check `identity/MEMORY.md`
