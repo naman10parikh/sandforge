@@ -14,6 +14,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { dirname, join, resolve, sep } from "path";
 import { loadSchema, validateTemplateDir } from "../eval/run.mjs";
 
+// git, then any global options (-C <path>, -c <name=value>, --no-pager ...), then commit
+const GIT_COMMIT = /\bgit\b(?:\s+(?:-[Cc]\s+(?:(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\])+)|-[^\sCc]\S*))*\s+commit\b/;
+
 const isSandforgeTemplate = (file) => {
   try {
     return readFileSync(file, "utf8").includes('"trustEnvelope"');
@@ -47,7 +50,7 @@ function main(raw) {
     return report([validateTemplateDir(dirname(file))], `${file} is not a valid sandbox template`);
   }
 
-  if (tool === "Bash" && /\bgit\b(\s+-C\s+\S+)?\s+commit\b/.test(String(input.command ?? ""))) {
+  if (tool === "Bash" && GIT_COMMIT.test(String(input.command ?? ""))) {
     const dir = join(project, "templates");
     if (!existsSync(dir)) return 0;
     const schema = loadSchema();

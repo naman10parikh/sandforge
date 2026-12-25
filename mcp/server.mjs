@@ -115,7 +115,7 @@ function callTool(name, args) {
     const r = toolValidate();
     return text(r, !r.passed);
   }
-  if (name === "sandforge_dispatch") return text(pickRuntime(args.useCase));
+  if (name === "sandforge_dispatch") return text(pickRuntime(String(args.useCase ?? "")));
   if (name === "sandforge_list_templates") return text(toolList());
   if (name === "sandforge_get_template") {
     const r = toolGet(String(args.id ?? ""));
@@ -143,7 +143,7 @@ rl.on("line", (line) => {
     process.stdout.write(fail(null, -32700, `Parse error: ${e.message}`) + "\n");
     return;
   }
-  if (req.id === undefined || req.id === null) return; // a notification: nothing to answer
+  if (req?.id === undefined || req.id === null) return; // a notification: nothing to answer
   if (req.method === "initialize") {
     process.stdout.write(respond(req.id, { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "sandforge", version: VERSION } }) + "\n");
   } else if (req.method === "tools/list") {
