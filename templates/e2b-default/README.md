@@ -1,6 +1,6 @@
 # e2b-default — E2B Firecracker Sandbox Template
 
-**Version:** 1.1.0  
+**Version:** 1.1.1  
 **Runtime:** E2B (Firecracker microVM; the live boot on 2026-10-19 was ready in 321 ms)  
 **Trust level:** Minimal (no egress, no host mounts, ALL caps dropped)
 
@@ -20,7 +20,7 @@ via E2B with the strictest trust envelope available. Use this template when:
 | Network egress | **Disabled** | Add domains to `allowedEgressDomains` + write trust-gate doc |
 | Host mounts | **Disabled** | Not available in E2B cloud |
 | CPU | 2 vCPU (what E2B's `base` template gives) | Build a custom E2B template |
-| Memory | 512 MB | Increase `compute.memoryMb` in your override |
+| Memory | 512 MB declared (the live boot saw 473 MiB usable) | Build a custom E2B template; `compute.memoryMb` is not passed to E2B |
 | Timeout | 300 s (5 min) | Increase `compute.timeoutSeconds` |
 | Linux caps | ALL dropped | Add specific caps to `capAdd` + trust-gate doc |
 
@@ -86,5 +86,6 @@ node eval/run.mjs
 
 | Version | Date | Change |
 |---|---|---|
+| 1.1.1 | 2026-12-25 | Removed a reference to a file that is not in this repository. Nothing else changed. |
 | 1.1.0 | 2026-10-19 | `baseImage.source` is now `base`, E2B's real default template (no E2B template is named `e2b-default`). git is declared >=2.39 and cpu 2, the values the live boot found. The quick start uses the current SDK (`e2b`, `commands.run`, `kill`). |
 | 1.0.0 | 2026-06-03 | Initial template — minimal trust envelope |

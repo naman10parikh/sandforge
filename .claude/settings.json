@@ -10,6 +10,26 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-dangerous-commands.cjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Edit|Write|Bash|Grep|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-secrets.cjs\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -30,7 +50,12 @@
       "Bash(node eval/run.mjs)",
       "Bash(node dispatch/pick-runtime.mjs *)",
       "Bash(node observability/append-run.mjs *)",
-      "Bash(node bin/sandforge.mjs *)",
+      "Bash(node bin/sandforge.mjs list *)",
+      "Bash(node bin/sandforge.mjs show *)",
+      "Bash(node bin/sandforge.mjs validate *)",
+      "Bash(node bin/sandforge.mjs pick *)",
+      "Bash(node bin/sandforge.mjs plan *)",
+      "Bash(node bin/sandforge.mjs recall *)",
       "Bash(npm test)",
       "Bash(npm run eval)"
     ]

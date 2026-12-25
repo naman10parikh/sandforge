@@ -1,6 +1,6 @@
 # devcontainer-default — Dev Environment Template
 
-**Version:** 1.0.0  
+**Version:** 1.0.1  
 **Runtime:** devcontainer (Docker, VSCode, Codespaces)  
 **Trust level:** Local dev (network to known registries, workspace mount allowed)
 
@@ -64,4 +64,5 @@ node eval/run.mjs
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.1 | 2026-12-25 | Removed a reference to a file that is not in this repository. Nothing else changed. |
 | 1.0.0 | 2026-06-03 | Initial template — local dev envelope |

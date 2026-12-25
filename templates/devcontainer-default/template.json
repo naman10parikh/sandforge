@@ -1,7 +1,7 @@
 {
   "$schema": "../../eval/schema/template.schema.json",
   "id": "devcontainer-default",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "runtime": "devcontainer",
   "description": "Default devcontainer template for Energy local dev and CI environments. Zero-cost, VSCode/Codespaces compatible.",
   "status": "active",
@@ -72,7 +72,6 @@
   },
 
   "references": [
-    "energy/.claude/harnesses/INFRA-STACK.md",
     "https://containers.dev/implementors/json_reference/",
     "https://github.com/devcontainers/spec"
   ]
