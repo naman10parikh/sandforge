@@ -123,10 +123,11 @@ async function run() {
     if (!json) console.log(`Booting ${t.template.id}@${t.template.version} in E2B...`);
     const r = await bootInE2B(t.template);
     appendRun("boot", r.ok ? "pass" : "fail", r.error ?? `${r.probes.filter((p) => p.ok).length}/${r.probes.length} probes, cold start ${r.coldStartMs} ms`, r.ok ? { coldStartMs: r.coldStartMs } : {});
-    process.exitCode = r.ok ? 0 : 1;
+    process.exitCode = r.ok && !r.stillRunning ? 0 : 1;
+    if (r.stillRunning) console.error(r.stillRunning);
     if (json) return out(r);
     if (r.error) return console.error(`Boot failed: ${r.error}`);
-    console.log(`Cold start ${r.coldStartMs} ms (sandbox ${r.sandboxId}, killed after the probes)`);
+    console.log(`Cold start ${r.coldStartMs} ms (sandbox ${r.sandboxId}${r.stillRunning ? "" : ", killed after the probes"})`);
     for (const p of r.probes) console.log(`  ${p.note ? "·" : p.ok ? "✓" : "✗"} ${p.name}: ${p.detail}`);
     console.log(r.ok ? "The trust envelope holds." : "The template's declaration and the live VM disagree.");
     return;

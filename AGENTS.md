@@ -48,7 +48,7 @@ Run `npm test && npm run eval` before and after any code change; both must exit 
 | `sandforge show <id>` | one template's JSON |
 | `sandforge validate [<templates dir>]` | schema, trust invariants and files for every template (exit 1 on a failure) |
 | `sandforge pick "<use case>"` | the runtime and template for a task |
-| `sandforge plan <id\|path>` | the exact `Sandbox.create` options and probes a boot would use; creates nothing |
+| `sandforge plan <id\|path>` | the exact `Sandbox.create` options and probes a boot would use; creates nothing. An id is always the shipped template; write `./name` for a folder |
 | `sandforge boot <id\|path>` | boots it in E2B, runs the probes, kills the VM (needs `E2B_API_KEY`; one short sandbox) |
 | `sandforge recall "<query>"` | searches identity/, memory/, skills, sub-agents and template READMEs |
 
@@ -84,7 +84,7 @@ templates/              — The owned artifacts (one subdir per template)
     devcontainer.json   — Only for runtime=devcontainer templates
     trust-gate-v{N}.md  — Required when widening the trust envelope
   archive/              — Deprecated templates (never deleted; none yet)
-eval/                   — run.mjs (the validator), golden.mjs + golden.json (cases that must hold), schema/
+eval/                   — run.mjs (the validator), devcontainer.mjs (devcontainer.json against the envelope), golden.mjs + golden.json (cases that must hold), schema/
 lib/                    — boot.mjs (E2B boot and probes), recall.mjs (memory search)
 dispatch/               — pick-runtime.mjs (runtime routing)
 bin/sandforge.mjs       — the CLI
@@ -125,6 +125,7 @@ Each session writes to `memory/session-YYYY-MM-DD.md`:
 
 Every `template.json` must:
 - Validate against `eval/schema/template.schema.json`
+- For `runtime=devcontainer`: ask for no more in `devcontainer.json` than `trustEnvelope` declares (host powers, capabilities, host folders, secret names)
 - Have `id` matching its parent directory name
 - Have `status: "active"`. Any other status under `templates/` fails validation; move a deprecated template to `templates/archive/`, which is skipped
 - Pass all trust invariants documented in `identity/MEMORY.md`

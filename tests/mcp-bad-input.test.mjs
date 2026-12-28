@@ -40,6 +40,14 @@ test("a line that is no request gets -32600, an unknown tool or method an error,
   assert.deepEqual(answers(sent).map((a) => [a.id, a.error?.code]), [none, none, none, none, none, none, [2, -32601], [3, -32601], [4, -32601], [5, -32601], [6, undefined]]);
 });
 
+test("a long number comes back as the id it was sent as", () => {
+  for (const id of ["9007199254740993", "-12345678901234567890", "1.0", "0.12345678901234567890"]) {
+    const line = `{"params":{"id":7,"x":[{"id":8}],"y":"\\"id\\":9"}, "id" : ${id} ,"jsonrpc":"2.0","method":"ping"}`;
+    const { stdout } = spawnSync(process.execPath, [server], { input: line, encoding: "utf8", env });
+    assert.ok(stdout.startsWith(`{"jsonrpc":"2.0","id":${id},"result":`), stdout);
+  }
+});
+
 test("a request is one line, also when its text holds U+2028 and U+2029 or is longer than one chunk", () => {
   const id = "a\u{2028}b\u{2029}c" + "日".repeat(50000); // the answer repeats it
   const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "sandforge_get_template", arguments: { id } } };

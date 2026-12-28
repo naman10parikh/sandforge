@@ -46,6 +46,18 @@ test("validate fails a folder with a bad template, and plan refuses it", () => {
   assert.match(p.stderr, /fails validation/);
 });
 
+test("an id means the shipped template, also beside a folder of that name; a path means the folder", () => {
+  const dir = join(scratch, "e2b-default");
+  mkdirSync(dir);
+  const t = JSON.parse(readFileSync(join(root, "templates/e2b-default/template.json"), "utf8"));
+  Object.assign(t.trustEnvelope, { allowNetworkEgress: true, allowedEgressDomains: ["pypi.org"], notes: "The build downloads its packages." });
+  writeFileSync(join(dir, "template.json"), JSON.stringify(t));
+  copyFileSync(join(root, "templates/e2b-default/README.md"), join(dir, "README.md"));
+  const allowed = (ref) => JSON.parse(cli("plan", ref, "--json").stdout).options.allowInternetAccess;
+  assert.equal(allowed("e2b-default"), false);
+  assert.equal(allowed("./e2b-default"), undefined);
+});
+
 test("devcontainer templates do not boot; a keyless boot refuses", () => {
   assert.equal(cli("plan", "devcontainer-default").status, 2);
   const noKey = { ...env };
