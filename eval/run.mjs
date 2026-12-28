@@ -5,7 +5,7 @@
  * Validates every active sandbox template in templates/ against:
  * 1. JSON Schema (eval/schema/template.schema.json)
  * 2. Sandforge trust invariants (MEMORY.md §Trust envelope invariants)
- * 3. Runtime-specific structural checks (e.g. devcontainer.json present)
+ * 3. Runtime-specific checks (devcontainer.json is present and asks for no more than the envelope declares)
  *
  * Exit 0 = all green. Non-zero = at least one failure.
  * Run: node eval/run.mjs            (the CLI, MCP server and hooks import the same checks)
@@ -14,6 +14,7 @@
 import { readFileSync, readdirSync, existsSync, statSync, realpathSync } from "fs";
 import { join, resolve, dirname, basename } from "path";
 import { fileURLToPath } from "url";
+import { widerThanEnvelope } from "./devcontainer.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, "..");
@@ -122,11 +123,11 @@ export function checkTrustInvariants(tmpl) {
       "allowNetworkEgress=false but allowedEgressDomains is non-empty — contradictory trust envelope"
     );
   }
-  // ... and allowNetworkEgress=true ⟹ the hosts are named: an empty list, "*" or a /0 range opens the whole internet
+  // ... and allowNetworkEgress=true ⟹ the hosts are named: an empty list, "*", "*.com" or a range as wide as /0 to /7 opens most of the internet
   const hosts = Array.isArray(trust.allowedEgressDomains) ? trust.allowedEgressDomains : [];
-  const isHost = (h) => typeof h === "string" && !/^(\*|\S*\/0+)?$/.test(h.trim());
+  const isHost = (h) => typeof h === "string" && !/^([*.]+|\*\.[^.]*\.?|\S*\/0*[0-7]?)?$/.test(h.trim());
   if (trust.allowNetworkEgress && !(hosts.length > 0 && hosts.every(isHost))) {
-    errors.push("Network egress is enabled — trustEnvelope.allowedEgressDomains must name the hosts (an empty list, * or a /0 range opens the whole internet)");
+    errors.push("Network egress is enabled — trustEnvelope.allowedEgressDomains must name the hosts (an empty list, *, *.com or a range from /0 to /7 opens most of the internet)");
   }
 
   // Invariant 2: compute.timeoutSeconds must be set (already validated by schema; belt+suspenders)
@@ -164,17 +165,22 @@ export function checkTrustInvariants(tmpl) {
 export function checkRuntimeSpecific(tmpl, templateDir) {
   const errors = [];
 
+  const compare = (label, dc) => errors.push(...widerThanEnvelope(dc, tmpl.trustEnvelope ?? {}, DANGEROUS_CAPS).map((e) => `${label} ${e}`));
+
   if (tmpl.runtime === "devcontainer") {
+    if (tmpl.devcontainerJson !== undefined) compare("devcontainerJson in template.json", tmpl.devcontainerJson);
     const dcPath = join(templateDir, "devcontainer.json");
     if (!existsSync(dcPath)) {
       errors.push("devcontainer runtime requires a devcontainer.json file in the template directory");
     } else {
-      // Validate it's parseable JSON
+      let dc;
       try {
-        loadJson(dcPath);
+        dc = loadJson(dcPath);
       } catch (e) {
         errors.push(`devcontainer.json is invalid JSON: ${e.message}`);
+        return errors;
       }
+      compare("devcontainer.json", dc);
     }
   }
 

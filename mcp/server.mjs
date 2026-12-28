@@ -127,8 +127,22 @@ function callTool(name, args) {
   return null;
 }
 
-const respond = (id, result) => JSON.stringify({ jsonrpc: "2.0", id, result });
-const fail = (id, code, message) => JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } });
+// `id` is the id as JSON text: a number past 2^53 would come back rounded, and the client would never match the answer
+const respond = (id, result) => `{"jsonrpc":"2.0","id":${id},"result":${JSON.stringify(result)}}`;
+const fail = (id, code, message) => `{"jsonrpc":"2.0","id":${id},"error":${JSON.stringify({ code, message })}}`;
+
+/** The request's own id exactly as the line writes it. An "id" inside its params is another one. */
+function idText(line) {
+  let [depth, key, last, found] = [0, "", "", "null"];
+  for (const [token] of line.matchAll(/"(?:\\.|[^"\\])*"|[{}[\],:]|[^\s"{}[\],:]+/g)) {
+    if (depth === 1 && last === ":" && key === "id") found = token;
+    if (token === ":") key = depth === 1 ? JSON.parse(last) : "";
+    if (token === "{" || token === "[") depth++;
+    if (token === "}" || token === "]") depth--;
+    last = token;
+  }
+  return found;
+}
 
 // ─── Stdio loop ───────────────────────────────────────────────────────────────
 
@@ -147,10 +161,11 @@ function onLine(line) {
     return;
   }
   if (req.id === undefined) return; // a notification: nothing to answer
+  const id = idText(line);
   if (req.method === "initialize") {
-    process.stdout.write(respond(req.id, { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "sandforge", version: VERSION } }) + "\n");
+    process.stdout.write(respond(id, { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "sandforge", version: VERSION } }) + "\n");
   } else if (req.method === "tools/list") {
-    process.stdout.write(respond(req.id, { tools: TOOLS }) + "\n");
+    process.stdout.write(respond(id, { tools: TOOLS }) + "\n");
   } else if (req.method === "tools/call") {
     const name = typeof req.params?.name === "string" ? req.params.name : undefined; // nothing else names a tool
     let result;
@@ -160,11 +175,11 @@ function onLine(line) {
       result = text({ error: `${name} failed: ${e.message}` }, true); // one failed call must not end the server
     }
     appendRun(`mcp:${name}`, result && !result.isError ? "pass" : "fail", name ?? "");
-    process.stdout.write((result ? respond(req.id, result) : fail(req.id, -32601, `Unknown tool: ${name}`)) + "\n");
+    process.stdout.write((result ? respond(id, result) : fail(id, -32601, `Unknown tool: ${name}`)) + "\n");
   } else if (req.method === "ping") {
-    process.stdout.write(respond(req.id, {}) + "\n");
+    process.stdout.write(respond(id, {}) + "\n");
   } else {
-    process.stdout.write(fail(req.id, -32601, `Method not found: ${req.method}`) + "\n");
+    process.stdout.write(fail(id, -32601, `Method not found: ${req.method}`) + "\n");
   }
 }
 

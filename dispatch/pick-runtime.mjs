@@ -79,12 +79,17 @@ const DEFAULT_RULE = RULES[0]; // e2b-default as fallback
 const EDGE = "[^\\p{Script=Latin}\\p{M}0-9]"; // \p{M}: an accent written as its own character
 const hasWord = (text, k) => new RegExp(`(^|${EDGE})${k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}($|${EDGE})`, "u").test(text);
 
+// Code that nobody vouches for never goes to the devcontainer: it shares the host's kernel, a host folder and secrets.
+const UNTRUSTED = /\bun-?trusted\b|\b(not|don'?t|never|cannot|can'?t) (be )?trust(ed)?\b|\b(malicious|hostile|suspicious|malware|adversarial)\b|\b(unknown|user-submitted|(llm|ai|model)-(generated|written)) (code|scripts?|programs?|packages?|repos?|repository|binary|binaries)\b/;
+
 /** The rule with the most keyword matches wins; a tie goes to the earlier (stricter) rule. */
 export function pickRuntime(useCase) {
   const lower = (useCase || "").toLowerCase();
 
   let best = null;
+  const untrusted = UNTRUSTED.test(lower);
   for (const rule of RULES) {
+    if (untrusted && rule.runtime === "devcontainer") continue;
     const matched = rule.keywords.filter((k) => hasWord(lower, k));
     if (matched.length > 0 && (!best || matched.length > best.matched.length)) best = { rule, matched };
   }
@@ -98,7 +103,7 @@ export function pickRuntime(useCase) {
       matchedKeyword: matched[0],
       matchedKeywords: matched,
       templatePath: rule.template ? `templates/${rule.template}/template.json` : null,
-      reasoning: `Matched ${matched.map((k) => `"${k}"`).join(", ")} → runtime '${rule.runtime}'.`,
+      reasoning: `Matched ${matched.map((k) => `"${k}"`).join(", ")} → runtime '${rule.runtime}'.${untrusted ? " Untrusted code never goes to a devcontainer." : ""}`,
     };
   }
 

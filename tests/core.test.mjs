@@ -38,11 +38,11 @@ test("dangerous capabilities are refused, safe ones pass", () => {
 test("open egress must name its hosts", () => {
   const t = clone(e2b);
   Object.assign(t.trustEnvelope, { allowNetworkEgress: true, notes: "The build downloads its packages." });
-  for (const hosts of [[], ["*"], ["pypi.org", "0.0.0.0/0"]]) {
+  for (const hosts of [[], ["*"], ["pypi.org", "0.0.0.0/0"], ["*.com"], ["*.*"], ["0.0.0.0/1", "128.0.0.0/1"], ["2000::/3"]]) {
     t.trustEnvelope.allowedEgressDomains = hosts;
     assert.ok(checkTrustInvariants(t).some((e) => e.includes("must name the hosts")), JSON.stringify(hosts));
   }
-  t.trustEnvelope.allowedEgressDomains = ["pypi.org"];
+  t.trustEnvelope.allowedEgressDomains = ["pypi.org", "*.example.com", "10.0.0.0/8"];
   assert.deepEqual(checkTrustInvariants(t), []);
 });
 
@@ -90,6 +90,14 @@ test("versions compare the way templates declare them", () => {
   assert.equal(versionSatisfies("v20.1.0", "22"), false);
   assert.equal(versionSatisfies("Python 3.11.6", "3.11"), true);
   assert.equal(versionSatisfies("Python 3.9.2", "3.11"), false);
+  const cases = [
+    [">18", "20.9.0", true], [">18", "18.9.0", false], [">3.11", "3.12.1", true], ["<20", "20.1.0", false], ["<20", "18.2.0", true],
+    ["<=3.11", "3.11.9", true], ["<=3.11", "3.12.0", false], ["~3.11", "3.9.2", false], ["~3.11", "3.11.4", true], ["~3.11", "3.12.0", false],
+    ["^18.2", "18.1.0", false], ["^18.2", "18.9.0", true], ["^18.2", "19.0.0", false], ["^0.2.1", "0.2.9", true], ["^0.2.1", "0.3.0", false],
+    [">=18 <21", "22.0.0", false], [">= 18 < 21", "20.0.0", true], ["18 || 20", "20.1.0", true], ["18 || 20", "19.0.0", false], ["20.x", "20.4.0", true],
+    ["latest", "20.4.0", false], ["", "20.4.0", false],
+  ];
+  for (const [declared, observed, fits] of cases) assert.equal(versionSatisfies(observed, declared), fits, `${observed} for "${declared}"`);
 });
 
 test("probes are judged against the declaration, and a secret's value is never echoed", () => {
