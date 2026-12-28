@@ -13,6 +13,11 @@ test("egress is closed only when the request was tried and did not get out", () 
   // The same missing certificates, seen by wget (5) and by a curl without its certificate file (77)
   assert.equal(judge(probe, { exitCode: 5, stderr: "" }, tmpl).ok, false);
   assert.equal(judge(probe, { exitCode: 77, stdout: "/usr/bin/curl", stderr: "" }, tmpl).ok, false);
+  // wget: the server answered with an error (8) or no file could be opened (3); curl: the answer came but could not be saved (23)
+  // 126 and 137: the program could not run, or was killed
+  for (const exitCode of [8, 3, 23, 126, 137]) assert.equal(judge(probe, { exitCode, stderr: "" }, tmpl).ok, false, `exit ${exitCode}`);
+  // Blocked too: wget's network failure, curl with no connection, curl cut off in the TLS handshake
+  for (const exitCode of [4, 7, 35]) assert.equal(judge(probe, { exitCode, stderr: "" }, tmpl).ok, true, `exit ${exitCode}`);
   // Still blocked: curl's timeout and a failed DNS lookup
   assert.equal(judge(probe, { exitCode: 28, stderr: "" }, tmpl).ok, true);
   assert.equal(judge(probe, { exitCode: 6, stderr: "" }, tmpl).ok, true);

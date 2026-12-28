@@ -14,8 +14,10 @@ import { existsSync, readFileSync } from "fs";
 import { dirname, join, resolve, sep } from "path";
 import { listTemplateNames, loadSchema, validateTemplateDir } from "../eval/run.mjs";
 
-// git, then any global options (-C <path>, -c <name=value>, --no-pager ...), then commit
-const GIT_COMMIT = /\bgit\b(?:\s+(?:-[Cc]\s+(?:(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\])+)|-[^\sCc]\S*))*\s+commit\b/;
+// git, then any global options, then commit. Some options take the next word as their value: -C <path>, --work-tree <path>
+const TAKES_WORD = "(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|attr-source))(?=\\s)";
+const WORD = `(?:"[^"]*"|'[^']*'|\\\\.|[^\\s"'\\\\])+`;
+const GIT_COMMIT = new RegExp(`\\bgit\\b(?:\\s+(?:${TAKES_WORD}\\s+${WORD}|(?!${TAKES_WORD})-\\S+))*\\s+commit\\b`);
 
 const isSandforgeTemplate = (file) => {
   try {

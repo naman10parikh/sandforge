@@ -75,8 +75,9 @@ const DEFAULT_RULE = RULES[0]; // e2b-default as fallback
 
 // ─── Matching logic ───────────────────────────────────────────────────────────
 
-// Whole words only: "ci" must not match "social", "dev" must not match "device".
-const hasWord = (text, k) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}($|[^a-z0-9])`).test(text);
+// Whole words only: "ci" must not match "social" or the Polish "wartości", "dev" must not match "device".
+const EDGE = "[^\\p{Script=Latin}\\p{M}0-9]"; // \p{M}: an accent written as its own character
+const hasWord = (text, k) => new RegExp(`(^|${EDGE})${k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}($|${EDGE})`, "u").test(text);
 
 /** The rule with the most keyword matches wins; a tie goes to the earlier (stricter) rule. */
 export function pickRuntime(useCase) {
