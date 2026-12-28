@@ -26,6 +26,8 @@ test("the commit gate sees a git commit behind git's global options", () => {
     "git -c user.name=\"A Bot\" -c user.email=bot@example.com commit -m wip",
     "git --no-pager commit -m wip",
     "git -C \"my dir\" commit -m wip",
+    "git --work-tree . commit -m wip",
+    "git --git-dir .git --work-tree \"my dir\" commit -m wip",
   ]) assert.equal(status(command), 2, command);
-  for (const command of ["git status", "git --no-pager log -3", "git -c user.name=\"Pre commit\" log"]) assert.equal(status(command), 0, command);
+  for (const command of ["git status", "git --work-tree . log", "git --no-pager log -3", "git -c user.name=\"Pre commit\" log"]) assert.equal(status(command), 0, command);
 });

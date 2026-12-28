@@ -16,7 +16,6 @@
 
 import { readFileSync } from "fs";
 import { join } from "path";
-import { createInterface } from "readline";
 import { TEMPLATES_DIR, listTemplateNames, validateAll } from "../eval/run.mjs";
 import { pickRuntime } from "../dispatch/pick-runtime.mjs";
 import { loadTemplate, planBoot } from "../lib/boot.mjs";
@@ -59,7 +58,7 @@ function toolGet(id) {
 
 function toolPlan(id) {
   if (!listTemplateNames().includes(id)) return { error: `no template '${id}'; try sandforge_list_templates` };
-  const t = loadTemplate(id);
+  const t = loadTemplate(join(TEMPLATES_DIR, id)); // the full path, or a folder of this name where the server runs would stand in for it
   if (t.failed.length > 0) return { error: `'${id}' fails validation`, failed: t.failed };
   if (t.template.runtime !== "e2b") return { error: `'${id}' targets ${t.template.runtime}; only e2b templates boot in E2B` };
   return { ...planBoot(t.template), boot: `sandforge boot ${id}  (needs E2B_API_KEY; one short sandbox)` };
@@ -133,8 +132,7 @@ const fail = (id, code, message) => JSON.stringify({ jsonrpc: "2.0", id, error: 
 
 // ─── Stdio loop ───────────────────────────────────────────────────────────────
 
-const rl = createInterface({ input: process.stdin });
-rl.on("line", (line) => {
+function onLine(line) {
   if (!line.trim()) return;
   let req;
   try {
@@ -143,13 +141,18 @@ rl.on("line", (line) => {
     process.stdout.write(fail(null, -32700, `Parse error: ${e.message}`) + "\n");
     return;
   }
-  if (req?.id === undefined || req.id === null) return; // a notification: nothing to answer
+  // A request has a method and an id that is text or a number, a notification a method and no id. Any other JSON is neither
+  if (typeof req?.method !== "string" || !["string", "number", "undefined"].includes(typeof req.id)) {
+    process.stdout.write(fail(null, -32600, "Invalid Request") + "\n");
+    return;
+  }
+  if (req.id === undefined) return; // a notification: nothing to answer
   if (req.method === "initialize") {
     process.stdout.write(respond(req.id, { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "sandforge", version: VERSION } }) + "\n");
   } else if (req.method === "tools/list") {
     process.stdout.write(respond(req.id, { tools: TOOLS }) + "\n");
   } else if (req.method === "tools/call") {
-    const name = req.params?.name;
+    const name = typeof req.params?.name === "string" ? req.params.name : undefined; // nothing else names a tool
     let result;
     try {
       result = callTool(name, req.params?.arguments ?? {});
@@ -163,5 +166,16 @@ rl.on("line", (line) => {
   } else {
     process.stdout.write(fail(req.id, -32601, `Method not found: ${req.method}`) + "\n");
   }
+}
+
+// Split at the newline only: node:readline also ends a line at U+2028 and U+2029, which JSON may hold as they are
+let partial = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+  const lines = chunk.split("\n");
+  lines[0] = partial + lines[0];
+  partial = lines.pop();
+  for (const line of lines) onLine(line);
 });
-rl.on("close", () => process.exit(0));
+// The last line may lack its newline. No process.exit: it would drop the answers the client has not read yet
+process.stdin.on("end", () => onLine(partial));

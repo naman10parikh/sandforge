@@ -57,7 +57,7 @@ export function validateSchema(data, schema, path = "#") {
     }
     if (schema.additionalProperties === false) {
       for (const key of Object.keys(data)) {
-        if (!(key in (schema.properties ?? {}))) errors.push(`${path}: unknown field "${key}"`);
+        if (!Object.hasOwn(schema.properties ?? {}, key)) errors.push(`${path}: unknown field "${key}"`);
       }
     }
   } else if (schema.type === "string") {
@@ -122,6 +122,12 @@ export function checkTrustInvariants(tmpl) {
       "allowNetworkEgress=false but allowedEgressDomains is non-empty — contradictory trust envelope"
     );
   }
+  // ... and allowNetworkEgress=true ⟹ the hosts are named: an empty list, "*" or a /0 range opens the whole internet
+  const hosts = Array.isArray(trust.allowedEgressDomains) ? trust.allowedEgressDomains : [];
+  const isHost = (h) => typeof h === "string" && !/^(\*|\S*\/0+)?$/.test(h.trim());
+  if (trust.allowNetworkEgress && !(hosts.length > 0 && hosts.every(isHost))) {
+    errors.push("Network egress is enabled — trustEnvelope.allowedEgressDomains must name the hosts (an empty list, * or a /0 range opens the whole internet)");
+  }
 
   // Invariant 2: compute.timeoutSeconds must be set (already validated by schema; belt+suspenders)
   if (!tmpl.compute || typeof tmpl.compute.timeoutSeconds !== "number") {
@@ -137,8 +143,9 @@ export function checkTrustInvariants(tmpl) {
   if (!Array.isArray(trust.capAdd)) {
     errors.push("trustEnvelope.capAdd must be an array (can be empty)");
   } else {
-    // Invariant 4b (TODOS S2.4): no capability that reaches the host or other processes
-    const dangerous = trust.capAdd.filter((c) => DANGEROUS_CAPS.includes(String(c).toUpperCase().replace(/^CAP_/, "")));
+    // Invariant 4b (TODOS S2.4): no capability that reaches the host or other processes, nor one inside " SYS_ADMIN" or "CHOWN, ALL"
+    const isDangerous = (word) => DANGEROUS_CAPS.includes(word.replace(/^CAP_/, ""));
+    const dangerous = trust.capAdd.filter((c) => typeof c === "string" && c.toUpperCase().split(/[^A-Z0-9_]+/).some(isDangerous));
     if (dangerous.length > 0) {
       errors.push(`trustEnvelope.capAdd grants dangerous capabilities (${dangerous.join(", ")}) — never allowed in a template`);
     }
@@ -197,9 +204,13 @@ export function validateTemplateDir(templateDir, schema = loadSchema()) {
     return { name, template: null, checks };
   }
   add("template.json parseable");
+  if (tmpl === null) {
+    add("schema", "#: expected object, got null"); // null has no fields for the checks below to read
+    return { name, template: null, checks };
+  }
 
   // 1. id matches directory name
-  add("id matches directory", tmpl.id !== name ? `template.json id="${tmpl.id}" but directory="${name}"` : null);
+  add("id matches directory", tmpl.id !== name ? `template.json id=${JSON.stringify(tmpl.id)} but directory="${name}"` : null);
 
   // 2. JSON Schema validation
   const schemaErrors = validateSchema(tmpl, schema);
@@ -214,7 +225,7 @@ export function validateTemplateDir(templateDir, schema = loadSchema()) {
   // 4. Status check — only active templates are expected to pass
   add(
     "status=active",
-    tmpl.status !== "active" ? `template status="${tmpl.status}" — only active templates are validated (move to archive/ if deprecated)` : null
+    tmpl.status !== "active" ? `template status=${JSON.stringify(tmpl.status)} — only active templates are validated (move to archive/ if deprecated)` : null
   );
 
   // 5. README.md present
@@ -223,7 +234,7 @@ export function validateTemplateDir(templateDir, schema = loadSchema()) {
   // 6. Runtime-specific checks
   const runtimeErrors = checkRuntimeSpecific(tmpl, templateDir);
   if (runtimeErrors.length > 0) runtimeErrors.forEach((e) => add("runtime-specific", e));
-  else add(`runtime-specific checks (${tmpl.runtime})`);
+  else add(`runtime-specific checks (${typeof tmpl.runtime === "string" ? tmpl.runtime : "no runtime"})`);
 
   return { name, template: tmpl, checks };
 }

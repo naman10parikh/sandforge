@@ -20,10 +20,12 @@ test("the schema check honours additionalProperties: false", () => {
   const t = clone(e2b);
   t.compute.gpu = 1;
   assert.ok(validateSchema(t, loadSchema()).some((e) => e.includes('unknown field "gpu"')));
+  t.compute.constructor = 1; // a name every object already answers to
+  assert.ok(validateSchema(t, loadSchema()).some((e) => e.includes('unknown field "constructor"')));
 });
 
 test("dangerous capabilities are refused, safe ones pass", () => {
-  for (const cap of ["SYS_ADMIN", "net_admin", "CAP_SYS_PTRACE", "ALL"]) {
+  for (const cap of ["SYS_ADMIN", "net_admin", "CAP_SYS_PTRACE", "ALL", "SYS_ADMIN ", "CHOWN, SYS_ADMIN"]) {
     const t = clone(e2b);
     t.trustEnvelope.capAdd = [cap];
     assert.ok(checkTrustInvariants(t).some((e) => e.includes("dangerous")), cap);
@@ -33,9 +35,23 @@ test("dangerous capabilities are refused, safe ones pass", () => {
   assert.deepEqual(checkTrustInvariants(ok), []);
 });
 
+test("open egress must name its hosts", () => {
+  const t = clone(e2b);
+  Object.assign(t.trustEnvelope, { allowNetworkEgress: true, notes: "The build downloads its packages." });
+  for (const hosts of [[], ["*"], ["pypi.org", "0.0.0.0/0"]]) {
+    t.trustEnvelope.allowedEgressDomains = hosts;
+    assert.ok(checkTrustInvariants(t).some((e) => e.includes("must name the hosts")), JSON.stringify(hosts));
+  }
+  t.trustEnvelope.allowedEgressDomains = ["pypi.org"];
+  assert.deepEqual(checkTrustInvariants(t), []);
+});
+
 test("dispatch matches whole words, and most matches win", () => {
   assert.equal(pickRuntime("social media scraper daemon").runtime, "fly-machines"); // "ci" inside "social" no longer counts
   assert.equal(pickRuntime("a device driver test").runtime, "e2b"); // "dev" inside "device" no longer counts
+  // nor "ci" behind the "ś" of a Polish word, written as one character or as two
+  for (const form of ["NFC", "NFD"]) assert.equal(pickRuntime("oblicz wartości z pliku".normalize(form)).runtime, "e2b", form);
+  assert.equal(pickRuntime("用ci运行").runtime, "devcontainer"); // Chinese puts no space around a word, so this one counts
   assert.equal(pickRuntime("long-running agent server").runtime, "fly-machines");
   assert.equal(pickRuntime("").template, "e2b-default");
 });
@@ -72,6 +88,8 @@ test("versions compare the way templates declare them", () => {
   assert.equal(versionSatisfies("git version 2.39.5", ">=2.40"), false);
   assert.equal(versionSatisfies("v22.3.0", "22"), true);
   assert.equal(versionSatisfies("v20.1.0", "22"), false);
+  assert.equal(versionSatisfies("Python 3.11.6", "3.11"), true);
+  assert.equal(versionSatisfies("Python 3.9.2", "3.11"), false);
 });
 
 test("probes are judged against the declaration, and a secret's value is never echoed", () => {
@@ -84,6 +102,7 @@ test("probes are judged against the declaration, and a secret's value is never e
   const leak = judge(secrets, { exitCode: 0, stdout: "HOME\nOPENAI_API_KEY\nPATH\n" }, e2b);
   assert.equal(leak.ok, false);
   assert.equal(leak.detail, "undeclared: OPENAI_API_KEY");
+  assert.equal(judge(secrets, { exitCode: 0, stdout: "HOME\nmy-api-key\ndb.password\n" }, e2b).detail, "undeclared: my-api-key, db.password");
   const t = clone(e2b);
   t.trustEnvelope.secretSlots = ["OPENAI_API_KEY"];
   assert.equal(judge(secrets, { exitCode: 0, stdout: "OPENAI_API_KEY\n" }, t).ok, true);

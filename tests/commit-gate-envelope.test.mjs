@@ -30,6 +30,16 @@ test("the commit gate blocks a template that lost its trustEnvelope", () => {
   assert.match(r.stderr, /missing required field "trustEnvelope"/);
 });
 
+test("the commit gate blocks a template.json that holds only null", () => {
+  const project = mkdtempSync(join(tmpdir(), "sandforge-gate-"));
+  cpSync(join(root, "templates", "e2b-default"), join(project, "templates", "e2b-default"), { recursive: true });
+  mkdirSync(join(project, "templates", "empty"));
+  writeFileSync(join(project, "templates", "empty", "template.json"), "null\n");
+  const r = commit(project);
+  assert.equal(r.status, 2, r.stderr); // exit 1, a crash, would let the commit through
+  assert.match(r.stderr, /empty: schema: #: expected object, got null/);
+});
+
 test("a templates folder that is not sandforge's is left alone", () => {
   const project = mkdtempSync(join(tmpdir(), "sandforge-gate-"));
   mkdirSync(join(project, "templates", "web"), { recursive: true });

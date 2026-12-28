@@ -121,7 +121,7 @@ template folder and a person's review.
 - Declare `compute.timeoutSeconds` and `compute.estimatedHourlyCost`.
 - Set `trustEnvelope.allowNetworkEgress` explicitly.
 - If `allowNetworkEgress=false`, keep `allowedEgressDomains` empty.
-- If `allowNetworkEgress=true`, explain why in `trustEnvelope.notes`.
+- If `allowNetworkEgress=true`, name the hosts in `allowedEgressDomains` and explain why in `trustEnvelope.notes`.
 - Declare `trustEnvelope.capAdd`, even if empty, and never add SYS_ADMIN, NET_ADMIN, SYS_PTRACE, SYS_MODULE,
   DAC_READ_SEARCH or ALL.
 - Keep status `active`; a deprecated template moves to `templates/archive/`.
