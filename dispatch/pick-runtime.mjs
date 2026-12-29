@@ -80,11 +80,25 @@ const EDGE = "[^\\p{Script=Latin}\\p{M}0-9]"; // \p{M}: an accent written as its
 const hasWord = (text, k) => new RegExp(`(^|${EDGE})${k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}($|${EDGE})`, "u").test(text);
 
 // Code that nobody vouches for never goes to the devcontainer: it shares the host's kernel, a host folder and secrets.
-const UNTRUSTED = /\bun-?trusted\b|\b(not|don'?t|never|cannot|can'?t) (be )?trust(ed)?\b|\b(malicious|hostile|suspicious|malware|adversarial)\b|\b(unknown|user-submitted|(llm|ai|model)-(generated|written)) (code|scripts?|programs?|packages?|repos?|repository|binary|binaries)\b/;
+// No list of words is complete, so every devcontainer answer also says what it is not for (DEVCONTAINER_LIMIT).
+const CODE = "(code|scripts?|programs?|packages?|modules?|repos?|repositor(y|ies)|binar(y|ies)|samples?|files?|pull requests?|prs?|python|javascript|typescript|shell)";
+const MODEL = "(llm|ai|model|agent|claude|chatgpt|gpt|copilot|cursor|codex|gemini)";
+const UNTRUSTED = new RegExp(
+  [
+    "\\bun[- ]?trust",
+    "\\b(not|don't|doesn't|never|cannot|can't|nobody|no one)( \\w+)? (be )?(trust|vouch)",
+    "\\b(malicious|malicous|malware|hostile|suspicious|adversarial|sketchy|shady|dodgy|risky|dangerous|unsafe|harmful|infected|compromised|backdoor\\w*|virus(es)?|trojans?|ransomware|spyware|exploits?|phishing|unvetted|unverified|unreviewed|strangers?|third[- ]party|forks?)\\b",
+    `\\b(unknown|random|submitted|uploaded|downloaded|customers?|contributors?|users?)('s?)?( \\w+)? ${CODE}\\b`,
+    `\\b${CODE} (\\w+ ){0,3}(submitted|uploaded|sent|written|generated|made|wrote|of unknown|(from|on|off) (the )?(internet|web|reddit|github|npm|pypi))\\b`,
+    `\\b${MODEL}('s)?[- ](${CODE}|generated|written|made|output|wrote|writes)\\b`,
+  ].join("|"),
+);
+const DEVCONTAINER_LIMIT =
+  " Only for code that you trust: it holds your workspace folder and your keys, with the network open. For any other code, use e2b-default.";
 
 /** The rule with the most keyword matches wins; a tie goes to the earlier (stricter) rule. */
 export function pickRuntime(useCase) {
-  const lower = (useCase || "").toLowerCase();
+  const lower = (useCase || "").toLowerCase().replace(/[‘’ʼ]/g, "'"); // a phone types a curly apostrophe
 
   let best = null;
   const untrusted = UNTRUSTED.test(lower);
@@ -103,7 +117,7 @@ export function pickRuntime(useCase) {
       matchedKeyword: matched[0],
       matchedKeywords: matched,
       templatePath: rule.template ? `templates/${rule.template}/template.json` : null,
-      reasoning: `Matched ${matched.map((k) => `"${k}"`).join(", ")} → runtime '${rule.runtime}'.${untrusted ? " Untrusted code never goes to a devcontainer." : ""}`,
+      reasoning: `Matched ${matched.map((k) => `"${k}"`).join(", ")} → runtime '${rule.runtime}'.${untrusted ? " Untrusted code never goes to a devcontainer." : rule.runtime === "devcontainer" ? DEVCONTAINER_LIMIT : ""}`,
     };
   }
 
@@ -114,7 +128,9 @@ export function pickRuntime(useCase) {
     when: DEFAULT_RULE.when,
     matchedKeyword: null,
     templatePath: `templates/${DEFAULT_RULE.template}/template.json`,
-    reasoning: "No keyword matched — defaulting to e2b-default (strictest, most general).",
+    reasoning: untrusted
+      ? "Untrusted code never goes to a devcontainer, so this goes to e2b-default (strictest, most general)."
+      : "No keyword matched — defaulting to e2b-default (strictest, most general).",
   };
 }
 

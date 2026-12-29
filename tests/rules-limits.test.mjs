@@ -119,4 +119,11 @@ test("a task about code that nobody vouches for never gets the devcontainer", ()
     if (words.includes("VSCode") && words.includes("local")) assert.equal(plain, "devcontainer"); // the rule is about the risk only
   }
   assert.equal(pickRuntime("debug our trusted app in local dev").runtime, "devcontainer");
+  for (const useCase of [
+    "debug code I don’t trust in local dev", "run AI generated code in local dev", "run code written by an LLM in local VSCode",
+    "debug user submitted code in local dev", "run a random GitHub repo in local VSCode", "build PRs from forks in CI",
+    "open a sketchy npm package in local VSCode",
+  ]) assert.notEqual(pickRuntime(useCase).runtime, "devcontainer", useCase);
+  assert.match(pickRuntime("debug suspicious code in local VSCode").reasoning, /Untrusted code never goes to a devcontainer/);
+  assert.match(pickRuntime("debug our trusted app in local dev").reasoning, /Only for code that you trust/);
 });
