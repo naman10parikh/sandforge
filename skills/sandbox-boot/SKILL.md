@@ -60,5 +60,6 @@ Cold start 321 ms (sandbox <id>, killed after the probes)
   ✓ egress closed (example.com): blocked (exit 28)
   ✓ no undeclared secrets in the environment: none
   · who runs the code: uid=1000(user) ...
-The trust envelope holds.          (exit 0; exit 1 when any probe fails)
+Tools, egress and secret names match the template. Mounts, capabilities, limits and cost were not checked.
+                                   (exit 0; exit 1 when any probe fails)
 ```

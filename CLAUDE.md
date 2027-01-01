@@ -18,7 +18,7 @@ If it is red, fix it before any other work proceeds. In Claude Code a PreToolUse
 ## Claude Code specifics
 
 - `.mcp.json` loads the published server through npx (safe for anyone who installs the plugin).
-  `claude --mcp-config .mcp.dev.json` loads this checkout's own server instead.
+  `claude --mcp-config .mcp.dev.json` adds this checkout's own server, `sandforge-dev`. Test a change with its tools.
 - `E2B_API_KEY` may already be in your shell. `npm test` never boots a sandbox; a live boot needs
   `sandforge boot <id>` or `SANDFORGE_LIVE_E2B=1 npm test`. Boot once, by hand, only when a template changed.
 - Never set a model in a sub-agent or a setting; sub-agents run on the session's model.
@@ -71,7 +71,7 @@ When the upstream `INFRA-STACK.md` changes (it is in the separate Energy reposit
 4. Run `npm test && npm run eval`. Both must exit 0
 
 The nightly `.github/workflows/improve.yml` watches the other upstream, the E2B SDK
-(`scripts/sdk-drift.mjs`), and opens an issue when it moves.
+(`scripts/sdk-drift.mjs`), and opens an issue when a release may break the boot.
 
 ## Reuse (don't rebuild)
 
