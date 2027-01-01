@@ -129,7 +129,7 @@ async function run() {
     if (r.error) return console.error(`Boot failed: ${r.error}`);
     console.log(`Cold start ${r.coldStartMs} ms (sandbox ${r.sandboxId}${r.stillRunning ? "" : ", killed after the probes"})`);
     for (const p of r.probes) console.log(`  ${p.note ? "·" : p.ok ? "✓" : "✗"} ${p.name}: ${p.detail}`);
-    console.log(r.ok ? "The trust envelope holds." : "The template's declaration and the live VM disagree.");
+    console.log(r.ok ? "Tools, egress and secret names match the template. Mounts, capabilities, limits and cost were not checked." : "The template's declaration and the live VM disagree.");
     return;
   }
 
