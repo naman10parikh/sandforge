@@ -92,7 +92,7 @@ From a clone (Node 18 or newer; the tests and evals need nothing installed):
 
 ```bash
 git clone https://github.com/naman10parikh/sandforge && cd sandforge
-npm test && npm run eval      # 18 tests pass (the live boot is skipped), 2 templates, 21 golden cases
+npm test && npm run eval      # the unit tests (the live boot is skipped), 2 templates, 21 golden cases
 node bin/sandforge.mjs list                               # the templates, their egress and limits
 node bin/sandforge.mjs pick "run an untrusted eval script"  # e2b → e2b-default
 node bin/sandforge.mjs plan e2b-default                   # the exact Sandbox.create options and probes
