@@ -7,8 +7,8 @@
 
 Sandforge ships sandbox templates (an E2B Firecracker microVM and a devcontainer), each with a trust
 envelope: network egress, mounts, secret slots, capabilities, limits and cost. It validates every template
-against a schema and trust rules, picks the right runtime for a task, and boots an e2b template in a live
-E2B microVM to check that the envelope holds.
+against a schema and trust rules, and picks the right runtime for a task. It boots an e2b template in a live
+E2B microVM to check tools, egress and undeclared secret names, but not mounts, capabilities, limits or cost.
 
 ## Domain
 
@@ -23,7 +23,7 @@ sandbox-infra
 There is no build step, and the tests and evals need nothing installed (Node 18 or newer).
 `npm install` only adds the optional E2B SDK, for a live boot. That SDK (2.56.0) asks for Node 22.19 or newer.
 
-- `npm test`: the node:test suites. The live boot is skipped unless `SANDFORGE_LIVE_E2B=1` is set.
+- `npm test`: the node:test suites. The live boot is skipped unless `SANDFORGE_LIVE_E2B=1` and `E2B_API_KEY` are both set.
 - `npm run eval`: the validator on every template, then the golden cases.
 
 Run `npm test && npm run eval` before and after any code change; both must exit 0 after it.
@@ -46,8 +46,8 @@ Run `npm test && npm run eval` before and after any code change; both must exit 
 |---|---|
 | `sandforge list` | the templates: id, runtime, egress, timeout, cost |
 | `sandforge show <id>` | one template's JSON |
-| `sandforge validate [<templates dir>]` | schema, trust invariants and files for every template (exit 1 on a failure) |
-| `sandforge pick "<use case>"` | the runtime and template for a task |
+| `sandforge validate [<templates dir>]` | schema, trust rules and files for every template (exit 1 on a failure). It does not judge the envelope's host mounts or secret slots |
+| `sandforge pick "<use case>"` | the runtime for a task and its template, if any |
 | `sandforge plan <id\|path>` | the exact `Sandbox.create` options and probes a boot would use; creates nothing. An id is always the shipped template; write `./name` for a folder |
 | `sandforge boot <id\|path>` | boots it in E2B, runs the probes, kills the VM (needs `E2B_API_KEY`; one short sandbox) |
 | `sandforge recall "<query>"` | searches identity/, memory/, skills, sub-agents and template READMEs |

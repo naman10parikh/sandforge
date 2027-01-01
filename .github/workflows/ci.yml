@@ -20,3 +20,5 @@ jobs:
         run: npm run eval # every template in templates/, then the golden cases in eval/golden.json
       - name: CLI answers from a clean checkout
         run: node bin/sandforge.mjs --help && node bin/sandforge.mjs plan e2b-default
+      - name: Tests of the guards in .claude/hooks
+        run: node --test .claude/hooks/check-guards.mjs
